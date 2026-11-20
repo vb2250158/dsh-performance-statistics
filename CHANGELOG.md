@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25
+
+- Subscribe to detailed timings when the session statistics dialog opens. Web hosts supporting on-demand projections retrieve details for that session. The activity button continues to show live session totals.
+
 ## 0.1.24
 
 - Resolve initial-screen readiness from committed or explicitly non-visible Core surface outcomes. Preserve outcome/reason in refresh history and interpret older measurements without outcome as committed.

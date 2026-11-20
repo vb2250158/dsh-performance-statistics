@@ -1,5 +1,7 @@
 # DSH Performance Statistics
 
+The activity button subscribes to session totals. Opening the dialog subscribes to timing details, title and token usage for the selected session. Web hosts with on-demand projections fetch those details for that session and keep them up to date while the dialog is open.
+
 ## Startup details
 
 Readiness accepts `outcome=committed|not-visible`; older measurements without outcome remain committed. `not-visible` requires a reason: `sidebar-collapsed` means list data is ready but the sidebar was not expanded, while `initial-main-panel` means DSH main-session content is inapplicable to another initial panel, without measuring that panel’s content loading. Either finite outcome resolves the corresponding gate; the first result wins, excluding later user dwell and switching. Non-visible timestamps retain their reasons but are excluded from content-duration attribution. Such loads are labelled as current-screen readiness, with visibility explanations in the HUD and history.

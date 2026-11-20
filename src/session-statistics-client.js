@@ -504,15 +504,9 @@ function StatisticsDetails({ stats, usage, stages, t }) {
 
 /** Replace only the activity entry; projection updates remain owned by the host. */
 export function SessionStatisticsPill({ sessionId, useProjection, t }) {
-  const sessionTitle = useProjection('title') ?? t('untitled')
   const stats = useProjection('sessionStats')
-  const usage = useProjection('tokenUsage')
-  const stages = useProjection('chatSessionTiming')
   const [open, setOpen] = React.useState(false)
-  const [turn, setTurn] = React.useState(null), [filterOpen, setFilterOpen] = React.useState(false)
-  const effectiveTurn = stages?.rounds?.some(row => row.turn === turn) ? turn : null
-  const scoped = sessionStatisticsScope(stats, stages, effectiveTurn)
-  const rangeLabel = effectiveTurn === null ? t('allRounds') : t('round', { value: stages.rounds.findIndex(row => row.turn === effectiveTurn) + 1 })
+  const [turn, setTurn] = React.useState(null)
   const counts = stats === undefined ? t('title') : t('counts', { turns: stats.turns, steps: stats.steps })
   const label = stats?.turnMs === undefined ? counts : `${counts} · ${statisticsDuration(stats.turnMs, t)}`
   return React.createElement(React.Fragment, null,
@@ -521,7 +515,19 @@ export function SessionStatisticsPill({ sessionId, useProjection, t }) {
     React.createElement(IconGaugeOutlineRegular), React.createElement('span', null, label)),
     React.createElement(Modal, { open, onClose: () => setOpen(false), title: t('title'), closeLabel: t('close'),
       className: 'dsh-session-statistics', contentClassName: 'dsh-session-statistics-content' },
-    open && React.createElement('div', { className: 'dsh-session-statistics-session-row' },
+    open && React.createElement(SessionStatisticsContent, { key: sessionId, sessionId, useProjection, stats, turn, setTurn, t })))
+}
+
+function SessionStatisticsContent({ sessionId, useProjection, stats, turn, setTurn, t }) {
+  const sessionTitle = useProjection('title') ?? t('untitled')
+  const usage = useProjection('tokenUsage')
+  const stages = useProjection('chatSessionTiming')
+  const [filterOpen, setFilterOpen] = React.useState(false)
+  const effectiveTurn = stages?.rounds?.some(row => row.turn === turn) ? turn : null
+  const scoped = sessionStatisticsScope(stats, stages, effectiveTurn)
+  const rangeLabel = effectiveTurn === null ? t('allRounds') : t('round', { value: stages.rounds.findIndex(row => row.turn === effectiveTurn) + 1 })
+  return React.createElement(React.Fragment, null,
+    React.createElement('div', { className: 'dsh-session-statistics-session-row' },
       React.createElement('div', { className: 'dsh-session-statistics-session-identity' },
         React.createElement('span', { className: 'dsh-session-statistics-session-title' }, sessionTitle),
         React.createElement('span', { className: 'dsh-session-statistics-session-id' }, `${t('sessionId')}: ${sessionId}`)),
@@ -530,10 +536,10 @@ export function SessionStatisticsPill({ sessionId, useProjection, t }) {
         items: [{ id: 'all', label: t('allRounds') }, ...(stages?.rounds ?? []).map((row, index) => ({ id: String(row.turn), label: t('round', { value: index + 1 }) }))],
         onSelect: id => { setTurn(id === 'all' ? null : Number(id)); setFilterOpen(false) },
         anchor: React.createElement(Button, { onClick: () => setFilterOpen(value => !value), 'aria-label': `${t('filter')}: ${rangeLabel}`, 'aria-haspopup': 'menu', 'aria-expanded': filterOpen }, rangeLabel, ' ▾') })),
-    open && React.createElement('p', { className: 'dsh-session-statistics-note dsh-session-statistics-session-counts' }, `${rangeLabel} · ${t('counts', { turns: scoped.stats?.turns ?? 0, steps: scoped.stats?.steps ?? 0 })}`),
-    open && stages?.liveHooks?.length > 0 && React.createElement(LiveHooks, { hooks: stages.liveHooks, t }),
-    open && React.createElement(StatisticsDetails, { key: effectiveTurn ?? 'all', stats: scoped.stats, usage: effectiveTurn === null ? usage : undefined, stages: scoped.stages, t }),
-    open && effectiveTurn !== null && React.createElement('p', { className: 'dsh-session-statistics-note' }, t('roundSpeedMissing'))))
+    React.createElement('p', { className: 'dsh-session-statistics-note dsh-session-statistics-session-counts' }, `${rangeLabel} · ${t('counts', { turns: scoped.stats?.turns ?? 0, steps: scoped.stats?.steps ?? 0 })}`),
+    stages?.liveHooks?.length > 0 && React.createElement(LiveHooks, { hooks: stages.liveHooks, t }),
+    React.createElement(StatisticsDetails, { key: effectiveTurn ?? 'all', stats: scoped.stats, usage: effectiveTurn === null ? usage : undefined, stages: scoped.stages, t }),
+    effectiveTurn !== null && React.createElement('p', { className: 'dsh-session-statistics-note' }, t('roundSpeedMissing')))
 }
 
 /** Install a reversible, theme-aware replacement through the public composer slot. */

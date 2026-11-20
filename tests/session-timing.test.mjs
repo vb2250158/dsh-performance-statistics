@@ -278,6 +278,7 @@ test('checkpoint replay, interrupted spans and malformed plugin records preserve
   assert.equal(result.view.firstOutputTurns, 0)
   assert.equal(total(result.view), 10)
   assert.equal(projection.wire.summary, false)
+  assert.equal(projection.wire.onDemand, true)
   assert.strictEqual(projection.wire.view(before), before.view)
 })
 

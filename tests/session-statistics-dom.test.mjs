@@ -16,7 +16,8 @@ test('built statistics modal renders an exclusive pie, selectable stages and exa
   dom.window.cancelAnimationFrame = clearTimeout
   const globals = { window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
     requestAnimationFrame: callback => setTimeout(callback, 16), cancelAnimationFrame: clearTimeout,
-    Element: dom.window.Element, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node, getComputedStyle: dom.window.getComputedStyle, IS_REACT_ACT_ENVIRONMENT: true }
+    Element: dom.window.Element, HTMLElement: dom.window.HTMLElement, HTMLButtonElement: dom.window.HTMLButtonElement,
+    Node: dom.window.Node, MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle, IS_REACT_ACT_ENVIRONMENT: true }
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
   for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true })
   const hooks = registerHooks({
@@ -70,15 +71,20 @@ test('built statistics modal renders an exclusive pie, selectable stages and exa
     ]
     let t = translate('zh')
     let sessionTitle = '问候'
-    const render = () => root.render(React.createElement(activity.component, { sessionId: 'session-fixture-123', useProjection: name =>
-      name === 'title' ? sessionTitle : name === 'sessionStats' ? stats : name === 'chatSessionTiming' ? stages : name === 'tokenUsage' ? usage : undefined, t }))
+    const reads = []
+    const render = () => root.render(React.createElement(activity.component, { sessionId: 'session-fixture-123', useProjection: name => {
+      reads.push(name)
+      return name === 'title' ? sessionTitle : name === 'sessionStats' ? stats : name === 'chatSessionTiming' ? stages : name === 'tokenUsage' ? usage : undefined
+    }, t }))
     await React.act(async () => render())
+    assert.deepEqual([...new Set(reads)], ['sessionStats'])
 
     const trigger = document.querySelector('[data-composer-stat="activity"]')
     assert.equal(document.querySelector('[role="dialog"]'), null)
     assert.match(trigger.textContent, /17.8 秒/)
     trigger.focus()
     await React.act(async () => trigger.click())
+    assert.ok(reads.includes('chatSessionTiming'))
 
     stages.rounds = [{ turn: 0, closedMs: 17800, steps: 1, firstOutputMs: 17700, firstOutputTurns: 1, phases: stages.phases }]
     await React.act(async () => render())
@@ -209,6 +215,9 @@ test('built statistics modal renders an exclusive pie, selectable stages and exa
     await React.act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
     assert.equal(document.querySelector('[role="dialog"]'), null)
     assert.ok(document.activeElement === trigger, 'Escape restores focus to the statistics trigger')
+    reads.length = 0
+    await React.act(async () => render())
+    assert.deepEqual([...new Set(reads)], ['sessionStats'])
     stages = { ...stages, phases: {}, work: [], closedMs: 60397, calls: [], operations: [
       { id: 'legacy-failure', kind: 'rabiHook', hookId: 'failure', operation: 'Stop', operationPath: ['Stop'], startTime: 0, endTime: 60397, turn: 1, step: 0, statusCode: 0, failed: true, outcome: 'failed', uncertain: true },
       { id: 'endpoint-failure', kind: 'rabiHook', hookId: 'failure', operationPath: ['Stop', 'endpoint-hint'], startTime: 0, endTime: 11885 },

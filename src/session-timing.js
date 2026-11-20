@@ -357,7 +357,7 @@ export function createSessionTimingProjection(z, runFirstTokenTime) {
       }
       return { ...state, open }
     },
-    wire: { summary: false, viewSchema, view: state => Object.keys(state.open?.hooks ?? {}).length === 0 ? state.view : ({ ...state.view, liveHooks: Object.entries(state.open.hooks).map(([handlerId, hook]) => ({
+    wire: { summary: false, onDemand: true, viewSchema, view: state => Object.keys(state.open?.hooks ?? {}).length === 0 ? state.view : ({ ...state.view, liveHooks: Object.entries(state.open.hooks).map(([handlerId, hook]) => ({
       handlerId, turn: state.open.turn, point: hook.point, startedAt: hook.start,
       ...(hook.timeoutMs === undefined ? {} : { timeoutMs: hook.timeoutMs }), ...(hook.progress === undefined ? {} : { progress: hook.progress }),
     })) }) },
