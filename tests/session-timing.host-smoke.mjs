@@ -68,7 +68,7 @@ export async function apply(ctx) {
 export const inject = ['agentLoop'];
 export function apply(ctx) { ctx.provide('timingCaller', { create: id => ctx.agentLoop.create(id, { provider: 'fixture', model: 'main', maxTokens: 128 }) }); }
 `)
-  const entries = [['llm', 'llm'], ['core', 'session'], ['session', 'session-projection'], ['core', 'system-prompt'], ['core', 'tools'], ['core', 'tool-executor-native'], ['core', 'agent'], ['core', 'agent-loop']]
+  const entries = [['llm', 'llm'], ['core', 'session'], ['session', 'session-projection'], ['core', 'system-prompt'], ['core', 'tools'], ['core', 'tool-registry-native'], ['core', 'agent'], ['core', 'agent-loop']]
     .map(([group, name]) => ({ id: name, name: native(group, name), ...(name === 'agent-loop' ? { config: { agents: [] } } : {}) }))
   entries.push({ id: 'timing-fixture', name: pathToFileURL(join(dir, 'fixture.mjs')).href })
   entries.push({ id: 'independent-api-caller', name: pathToFileURL(join(dir, 'caller.mjs')).href })

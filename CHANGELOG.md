@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26
+
+- Bound retained session timing details and keep cumulative elapsed time across every completed turn. The dialog identifies recent-only details and separately shows elapsed time from oversized turns whose stages cannot be classified within the timing limit.
+- Rebuild version 10 timing checkpoints from existing session events. Session logs and ordinary exclusive stage attribution remain intact.
+
 ## 0.1.25
 
 - Subscribe to detailed timings when the session statistics dialog opens. Web hosts supporting on-demand projections retrieve details for that session. The activity button continues to show live session totals.

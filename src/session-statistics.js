@@ -3,7 +3,7 @@ export function sessionStatisticsScope(stats, stages, turn) {
   if (turn === null) return { stats, stages }
   const round = stages?.rounds?.find(row => row.turn === turn)
   if (!round) return { stats: undefined, stages: undefined }
-  const selected = { ...round, turns: 1, measuredSpans: 0, incompleteSpans: 0 }
+  const selected = { ...round, turns: 1, measuredSpans: 0, incompleteSpans: 0, detailsLimited: stages.detailsLimited }
   for (const key of ['calls', 'operations', 'work', 'selections']) selected[key] = (stages[key] ?? []).filter(row => row.turn === turn)
   return { stats: { turnMs: round.closedMs, turns: 1, steps: round.steps }, stages: selected }
 }

@@ -33,6 +33,64 @@ test('replay retains independent completed turn totals, phases and step counts a
   assert.deepEqual(rows.slice(5).reduce((s, e) => projection.apply(s, e), checkpoint).view.rounds, rounds)
 })
 
+test('long histories retain recent detail and keep exact lifetime timings across replay', () => {
+  function turnRows(turn) {
+    const start = 1 + turn * 10000
+    return [event('turn/start', start, { turn }), ...Array.from({ length: 240 }, (_, index) =>
+      span('preStep', start + index, start + index + 1, { turn, detail: 'fixture', plugin: 'fixture', operation: 'fixture', operationPath: ['synthetic', 'measure'] })),
+    event('turn/end', start + 241, { turn })]
+  }
+  const rows = Array.from({ length: 35 }, (_, turn) => turnRows(turn)).flat()
+  const replay = (events, initial = projection.init()) => events.reduce(projection.apply, initial)
+  const full = replay(rows)
+  const checkpoint = projection.stateSchema.parse(JSON.parse(JSON.stringify(replay(rows.slice(0, 20 * 242)))))
+  assert.deepEqual(replay(rows.slice(20 * 242), checkpoint), full)
+  assert.equal(projection.stateVersion, 10)
+  assert.equal(full.view.closedMs, 8435)
+  assert.equal(full.view.turns, 35)
+  assert.equal(full.view.phases.preStep, 8400)
+  assert.equal(total(full.view), full.view.closedMs)
+  assert.equal(full.view.operations.length, 1024)
+  assert.equal(full.view.work.length, 1024)
+  assert.equal(full.view.operations.at(-1).turn, 34)
+  assert.equal(full.view.detailsLimited, true)
+  assert.ok(Buffer.byteLength(JSON.stringify(full, null, 2)) < 1000000)
+})
+
+test('the turn selector keeps recent round summaries and never shortens the session total', () => {
+  let state = projection.init()
+  for (let turn = 0; turn < 260; turn++) {
+    state = projection.apply(state, event('turn/start', turn * 10 + 1, { turn }))
+    state = projection.apply(state, event('turn/end', turn * 10 + 10, { turn }))
+  }
+  assert.equal(state.view.turns, 260)
+  assert.equal(state.view.closedMs, 2340)
+  assert.equal(state.view.phases.turnPrepare, 2340)
+  assert.equal(state.view.rounds.length, 256)
+  assert.equal(state.view.rounds[0].turn, 4)
+  assert.equal(state.view.rounds.at(-1).turn, 259)
+  assert.equal(state.view.detailsLimited, true)
+})
+
+test('oversized active turns keep live hooks and report elapsed time without false stage attribution', () => {
+  let state = projection.apply(projection.init(), event('turn/start', 1))
+  state = projection.apply(state, { ...event('plugin:dsh-rabiroute-agent/hook-invoked', 1, { handlerId: 'pending', point: 'Stop' }), ignorable: true })
+  for (let index = 1; index <= 8400; index++)
+    state = projection.apply(state, span('preStep', index, index + 1, { detail: 'fixture' }))
+  assert.equal(state.open.attributionLimited, true)
+  assert.equal(state.open.spans.length, 0)
+  assert.equal(state.open.operations.length, 1024)
+  const active = projection.wire.viewSchema.parse(projection.wire.view(state))
+  assert.equal(active.openAttributionLimited, true)
+  assert.equal(active.liveHooks[0].handlerId, 'pending')
+  const after = projection.stateSchema.parse(JSON.parse(JSON.stringify(projection.apply(state, event('turn/end', 8402)))))
+  assert.deepEqual(after.view.phases, { timingUnattributed: 8401 })
+  assert.equal(after.view.closedMs, 8401)
+  assert.equal(after.view.unattributedTurns, 1)
+  assert.equal(after.view.rounds[0].unattributedTurns, 1)
+  assert.equal(projection.wire.view(after).openAttributionLimited, undefined)
+})
+
 test('live hook progress is typed, belongs to an invocation and never adds chart duration', () => {
   let state = fold([event('turn/start', 100), { ...event('plugin:dsh-rabiroute-agent/hook-invoked', 110,
     { handlerId: 'live', point: 'Stop', timeoutMs: 60000 }), ignorable: true }])

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire, registerHooks } from 'node:module'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 import test from 'node:test'
 
@@ -28,7 +27,16 @@ test('built statistics modal renders an exclusive pie, selectable stages and exa
   const disposers = []
   try {
 
-    const primitives = await import(pathToFileURL(resolve(sourceRoot, 'packages/client/ui-primitives/lib/index.js')).href)
+    const primitiveDefinitions = new Map(), primitiveModules = new Map()
+    window.__ModuleLoader__ = { load(definition) { primitiveDefinitions.set(definition.chunk ?? '.', definition) } }
+    vm.runInThisContext(await readFile(require.resolve('@deepseek-ai/dsh-client-ui-primitives/client'), 'utf8'))
+    const requirePrimitiveModule = name => {
+      const key = name.startsWith('./') ? name.slice(2) : name
+      if (!primitiveDefinitions.has(key)) return require(name)
+      if (!primitiveModules.has(key)) primitiveModules.set(key, primitiveDefinitions.get(key).factory(requirePrimitiveModule))
+      return primitiveModules.get(key)
+    }
+    const primitives = requirePrimitiveModule('.')
 
     let entry
     vm.runInNewContext(await readFile(new URL('../lib/client.js', import.meta.url), 'utf8'), {
@@ -251,6 +259,16 @@ test('built statistics modal renders an exclusive pie, selectable stages and exa
     await React.act(async () => render())
     assert.match(failure.textContent, /Request cancelled/)
     assert.doesNotMatch(failure.textContent, /Request timed out/)
+    stages = { ...stages, turns: 266, detailsLimited: true, unattributedTurns: 1, openAttributionLimited: true,
+      phases: { timingUnattributed: 60397 }, rounds: [{ turn: 265, closedMs: 60397, steps: 1,
+        firstOutputMs: 0, firstOutputTurns: 0, phases: { timingUnattributed: 60397 }, unattributedTurns: 1 }] }
+    await React.act(async () => render())
+    assert.match(currentDialog.textContent, /Individual readings and selectable turns cover recent records/)
+    assert.match(currentDialog.textContent, /Elapsed time above the detail limit/)
+    assert.match(currentDialog.textContent, /The current turn exceeded the timing detail limit/)
+    await React.act(async () => document.querySelector('[aria-label="Statistics range: Whole session"]').click())
+    assert.ok([...document.querySelectorAll('[role="menuitem"]')].some(row => row.textContent === 'Turn 266'))
+    await React.act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
     await React.act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
     stats = { ...stats, turnMs: undefined, otherMs: undefined, compactionMs: undefined, ttftSteps: 0, decodeMs: 0 }
     stages = undefined
