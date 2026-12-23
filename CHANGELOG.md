@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28 (2026-12-23)
+
+- 插件安装清单新增 Cordis 4.2.2-alpha.3，保留原版本范围。
+- The plugin manifest now accepts Cordis 4.2.2-alpha.3. Previous version ranges remain in the manifest.
+
 ## 0.1.27 (2026-12-23)
 
 - 通过 DSH 0.4.0-alpha.1 的请求结束事件记录错误或中止后的重试判断耗时。正常完成的请求不计入重试。
