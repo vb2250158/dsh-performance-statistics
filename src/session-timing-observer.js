@@ -80,8 +80,9 @@ export function installSessionTimingObserver(ctx, appendPluginRecord = (session,
     for (const [event, kind] of [
       ['agent/resolve-model', 'modelSelection'], ['agent/pre-step', 'preStep'],
       ['agent/request-context', 'contextCheck'], ['agent/request-context-ready', 'contextReady'],
-      ['agent/request-error', 'retry'],
+      ['agent/request-finish', 'retry'],
     ]) disposers.push(agent.ctx.on(event, (payload, next) => {
+      if (event === 'agent/request-finish' && payload.reason.kind !== 'error' && payload.reason.kind !== 'aborted') return next()
       const position = { agent, turn: payload.turn, step: payload.step }
       positions.set(String(agent.id), position)
       return measure(position, kind, undefined, next)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27 (2026-12-23)
+
+- 通过 DSH 0.4.0-alpha.1 的请求结束事件记录错误或中止后的重试判断耗时。正常完成的请求不计入重试。
+- Retry timing now follows failed and aborted requests on DSH 0.4.0-alpha.1. Successful requests are excluded.
+
 ## 0.1.26
 
 - Bound retained session timing details and keep cumulative elapsed time across every completed turn. The dialog identifies recent-only details and separately shows elapsed time from oversized turns whose stages cannot be classified within the timing limit.

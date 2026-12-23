@@ -107,7 +107,7 @@ Older hosts also use the public `internal/listener` registration interception fo
 
 After a hot install, existing preset revisions retain their registered listeners. An authenticated Connection POST to `/api/dsh-performance-statistics/refresh-presets` refreshes preset declarations through the public Fiber lifecycle. Configuration remains unchanged; existing Agents retain their revisions, and later sessions use the new revision. A failed refresh returns 503; inspect preset activation diagnostics before creating another session. Historical measurements cannot be recovered.
 
-Retry waiting ends when the next request starts. Subsequent model waiting and output have separate timings. The upgraded projection replays the original log without changing stored session records.
+The plugin times retry decisions through `agent/request-finish` only for failed or aborted requests. Retry waiting ends when the next request starts. Subsequent model waiting and output have separate timings. The upgraded projection replays the original log without changing stored session records.
 
 The second dialog row shows the current session title on the left and the scope, turn count and step count on the right. Renames update immediately and long titles wrap.
 

@@ -27,6 +27,29 @@ function fixture() {
   return { ctx, agents, records, warnings, invoke, append, dispose: () => cleanups.reverse().forEach(fn => typeof fn === 'function' && fn()) }
 }
 
+test('request completion measures only failures and forwards the original retry decision', async () => {
+  const f = fixture()
+  installSessionTimingObserver(f.ctx, f.append)
+  try {
+    const action = { kind: 'retry' }
+    let calls = 0
+    const finish = kind => f.invoke('agent/request-finish', [
+      { agent: f.agents[0], turn: 7, step: 4, reason: { kind } },
+    ], async () => { calls++; return action })
+    for (const kind of ['stop', 'tool-calls']) assert.equal(await finish(kind), action)
+    assert.equal(f.records.length, 0)
+    for (const kind of ['error', 'aborted']) assert.equal(await finish(kind), action)
+    assert.equal(calls, 4)
+    assert.deepEqual(f.records.map(({ data }) => [data.kind, data.phase, data.turn, data.step]), [
+      ['retry', 'start', 7, 4], ['retry', 'end', 7, 4],
+      ['retry', 'start', 7, 4], ['retry', 'end', 7, 4],
+    ])
+    assert.equal(f.records[0].data.id, f.records[1].data.id)
+    assert.notEqual(f.records[0].data.id, f.records[2].data.id)
+    assert.equal(f.records[2].data.id, f.records[3].data.id)
+  } finally { f.dispose() }
+})
+
 test('explicit pre-step position covers callers outside the enclosing async context', async () => {
   const f = fixture(); installSessionTimingObserver(f.ctx, f.append)
   const result = { kind: 'enter' }, failure = new Error('task failure')
