@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.29 (2026-12-26)
+
+- 安装清单增加对 DSH 0.4.0-alpha.2、Cordis 4.2.2-alpha.4 的支持，原有版本范围保持不变。
+- The manifest adds support for DSH 0.4.0-alpha.2, Cordis 4.2.2-alpha.4 and retains the previous version ranges.
+
 ## 0.1.28 (2026-12-23)
 
 - 插件安装清单新增 Cordis 4.2.2-alpha.3，保留原版本范围。
